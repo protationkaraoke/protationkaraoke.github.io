@@ -192,7 +192,7 @@
 
   $("findIn").addEventListener("input", function () {
     clearTimeout(findTimer);
-    findTimer = setTimeout(find, 450);
+    findTimer = setTimeout(find, 800);
   });
   $("findIn").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { clearTimeout(findTimer); find(); this.blur(); }
@@ -211,7 +211,7 @@
         $("results").innerHTML = '<li class="hint">The host did not answer. Change the words or try again.</li>';
         lastQuery = "";
       }
-    }, 7000);
+    }, 12000);
   }
   function drawResults(songs) {
     var ul = $("results"); ul.innerHTML = "";
