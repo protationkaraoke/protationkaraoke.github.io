@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1620">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Room Meter</title>
+<style>
+/* Room Meter phone view: Web Bluetooth (Chrome on Android, Bluefy on iPhone).
+   Connects to the RoomMeter board's Nordic UART service and shows the same
+   bars as the OLED: room (dBA) from the left, bass from the right, each
+   reaching the centre at its limit. The screen flashes when it's too loud. */
+:root{--bg:#0e1620;--panel:#18242f;--ink:#e9eff4;--dim:#8ea3b4;--room:#3fa7ff;--bass:#f0b45a;--over:#e04848}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+  -webkit-user-select:none;user-select:none;overflow-x:clip}
+body.flash{background:var(--over)}
+body.flash .panel{background:#a02828}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#status{flex:1;color:var(--dim);font-size:14px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#2e7d4f;color:#fff}
+button.ghost{background:var(--panel);color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--room);outline-offset:2px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.num .lab{font-size:14px;font-weight:700}
+.num .val{font-size:clamp(56px,22vw,120px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.num .sub{color:var(--dim);font-size:13px;min-height:1.4em}
+.num.r{text-align:right}
+.panel{background:var(--panel);border-radius:14px}
+.bars{position:relative;height:clamp(120px,38vh,360px);margin-top:14px;overflow:hidden}
+.bar{position:absolute;top:12%;bottom:12%;width:0;transition:width .25s linear}
+#roomBar{left:0;background:var(--room)}
+#bassBar{right:0;background:var(--bass)}
+#overBar{background:var(--over);opacity:0}
+.centre{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--ink)}
+.lims{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:6px}
+#loud{text-align:center;font-weight:800;font-size:clamp(28px,9vw,48px);letter-spacing:.02em;margin-top:12px;min-height:1.2em}
+.spacer{flex:1}
+details{margin-top:12px}
+summary{color:var(--dim);font-size:14px;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.cmd{display:flex;gap:8px}
+.cmd input{flex:1;font:16px ui-monospace,Consolas,monospace;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--panel);color:var(--ink)}
+#reply{font:13px ui-monospace,Consolas,monospace;color:var(--dim);margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.help{color:var(--dim);font-size:13px;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div id="status">Not connected</div>
+  <button id="connect">Connect</button>
+</header>
+
+<div class="nums">
+  <div class="num"><div class="lab" style="color:var(--room)">ROOM dBA</div><div class="val" id="room">--</div><div class="sub" id="leq"></div></div>
+  <div class="num r"><div class="lab" style="color:var(--bass)">BASS dB</div><div class="val" id="bass">--</div><div class="sub"></div></div>
+</div>
+
+<div class="panel bars">
+  <div class="bar" id="roomBar"></div>
+  <div class="bar" id="bassBar"></div>
+  <div class="bar" id="overBar"></div>
+  <div class="centre"></div>
+</div>
+<div class="lims"><span id="limRoom">limit 85</span><span id="limBass">limit 85</span></div>
+<div id="loud"></div>
+
+<div class="spacer"></div>
+
+<details>
+  <summary>Commands</summary>
+  <form class="cmd" id="cmdForm">
+    <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="show">
+    <button type="submit">Send</button>
+  </form>
+  <div id="reply"></div>
+  <div class="help">cal 78 sets the room reading to a meter's 78 · calow 80 does the bass · bassx 2 · limit 85 · lowlimit 85 · trim -2 · show</div>
+</details>
+
+<script>
+{
+const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // phone -> board
+const TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // board -> phone
+const FLOOR_ROOM = 55, FLOOR_BASS = 70;              // same as the board's bars (v1.14)
+
+const $ = id => document.getElementById(id);
+let device = null, rxChar = null, buf = '', lastAt = 0, wantConnected = false, wake = null;
+
+function status(t){ $('status').textContent = t; }
+
+// half = the centre; past the limit a bar runs on past it
+function pct(db, floor, lim){ return Math.max(0, Math.min(96, (db - floor) / (lim - floor) * 50)); }
+
+function show(r){
+  const room = +r.dba || 0, bass = +r.low || 0;
+  const lr = +r.lim || 85, lb = +r.lowlim || 85;
+  $('room').textContent = room.toFixed(0);
+  $('bass').textContent = bass.toFixed(0);
+  $('leq').textContent = '5-second average ' + (+r.leq || room).toFixed(1);
+  $('limRoom').textContent = 'limit ' + lr.toFixed(0);
+  $('limBass').textContent = 'limit ' + lb.toFixed(0);
+  const a = pct(room, FLOOR_ROOM, lr), b = pct(bass, FLOOR_BASS, lb);
+  $('roomBar').style.width = a + '%';
+  $('bassBar').style.width = b + '%';
+  const ov = $('overBar');
+  if (a + b > 100){ ov.style.left = (100 - b) + '%'; ov.style.width = (a + b - 100) + '%'; ov.style.opacity = 1; }
+  else ov.style.opacity = 0;
+  const loud = !!r.over;
+  document.body.dataset.loud = loud ? '1' : '';
+  $('loud').textContent = loud ? 'TOO LOUD' : '';
+  lastAt = Date.now();
+}
+
+// too loud: the whole screen flashes twice a second, like the board
+setInterval(() => {
+  const on = document.body.dataset.loud === '1' && Math.floor(Date.now() / 250) % 2 === 1;
+  document.body.classList.toggle('flash', on);
+  if (lastAt && Date.now() - lastAt > 3000){ $('room').textContent = '--'; $('bass').textContent = '--'; }
+}, 125);
+
+function onLine(line){
+  line = line.trim();
+  if (!line) return;
+  if (line[0] !== '{'){ $('reply').textContent = line; return; }   // a command reply
+  try { show(JSON.parse(line)); } catch(e) {}
+}
+
+function onData(ev){
+  buf += new TextDecoder().decode(ev.target.value);
+  let i;
+  while ((i = buf.indexOf('\n')) >= 0){ onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+  if (buf.length > 600) buf = '';
+}
+
+async function keepAwake(){
+  try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch(e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wantConnected) keepAwake(); });
+
+async function open(){
+  status('Connecting to ' + (device.name || 'RoomMeter') + '...');
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(NUS);
+  rxChar = await svc.getCharacteristic(RX);
+  const tx = await svc.getCharacteristic(TX);
+  tx.addEventListener('characteristicvaluechanged', onData);
+  await tx.startNotifications();
+  buf = '';
+  status('Connected to ' + (device.name || 'RoomMeter'));
+  $('connect').textContent = 'Disconnect';
+  $('connect').className = 'ghost';
+  keepAwake();
+}
+
+async function reconnect(){
+  // the board went out of range or restarted: keep trying while wanted
+  for (let n = 1; wantConnected && device && !device.gatt.connected; n++){
+    status('Connection lost - trying again (' + n + ')...');
+    try { await open(); return; } catch(e) { await new Promise(r => setTimeout(r, 2000)); }
+  }
+}
+
+$('connect').addEventListener('click', async () => {
+  if (wantConnected){
+    wantConnected = false;
+    try { device && device.gatt.disconnect(); } catch(e) {}
+    status('Not connected');
+    $('connect').textContent = 'Connect'; $('connect').className = '';
+    try { wake && wake.release(); } catch(e) {}
+    return;
+  }
+  if (!navigator.bluetooth){
+    status('This browser has no Bluetooth for web pages. Use Chrome on Android, or the Bluefy browser on iPhone.');
+    return;
+  }
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ name: 'RoomMeter' }], optionalServices: [NUS] });
+    device.addEventListener('gattserverdisconnected', () => {
+      $('connect').textContent = 'Connect'; $('connect').className = '';
+      if (wantConnected) reconnect(); else status('Not connected');
+    });
+    wantConnected = true;
+    await open();
+  } catch(e) {
+    if (e && e.name === 'NotFoundError') status('No board picked. Is RoomMeter on, and the PC app closed?');
+    else status('Could not connect: ' + (e && e.message || e));
+    if (device && !device.gatt.connected) wantConnected = false;
+  }
+});
+
+$('cmdForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const t = $('cmd').value.trim();
+  if (!t) return;
+  if (!rxChar){ $('reply').textContent = 'Not connected to the board'; return; }
+  const data = new TextEncoder().encode(t + '\n');
+  try {
+    for (let i = 0; i < data.length; i += 20){
+      const part = data.slice(i, i + 20);
+      if (rxChar.writeValueWithoutResponse) await rxChar.writeValueWithoutResponse(part);
+      else await rxChar.writeValue(part);
+    }
+    $('reply').textContent = '> ' + t;
+    $('cmd').value = '';
+  } catch(e) { $('reply').textContent = 'Could not send: ' + (e.message || e); }
+});
+}
+</script>
+</body>
+</html>
