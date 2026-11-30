@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protation Karaoke</title>
+<meta name="description" content="Protation Fusion Karaoke: karaoke host software for Windows with singer rotation, two players and a crossfader, sign-up kiosks and phone requests by QR code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a KJ's own product page, confident, nightclub-warm, no hype
+   IDEA a mixing desk at the side of the stage, lights low, with the host screen lit on it
+   PICTURE a faded mixer (channel strips, knobs, faders) across the whole hero, the host screenshot sitting on it
+   COLOUR desk slate #1b2633 ground, ink white, stage gold #e3b448 accent, signal green #2ecc71 for "on air"
+   TYPE Archivo 900 (bold CDG-style lettering) + Inter
+   LAYOUT laptop: title and actions across the top, host screen full width beneath on the mixer; phone: title, screen, buttons */
+:root{color-scheme:dark;--bg:#141d27;--desk:#1b2633;--panel:#22303f;--line:#33475b;--ink:#f2f5f8;--soft:#b6c2ce;--gold:#e3b448;--green:#2ecc71;--blue:#1730ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+.screen img,.shot img{width:100%}
+a{color:var(--gold)}
+h1,h2,h3{font-family:Archivo,Impact,sans-serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-weight:900;font-size:clamp(36px,6vw,64px)}
+h2{font-weight:900;font-size:clamp(28px,4vw,42px)}
+h3{font-weight:700;font-size:19px;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:12px max(5vw,16px)}
+.brand{font:900 20px Archivo,sans-serif;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}
+.mic{width:26px;height:26px}
+nav a.l{color:var(--soft);text-decoration:none;font-weight:500;font-size:15px;padding:10px 0}
+nav a.l:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:8px;font:700 16px Archivo,sans-serif;text-decoration:none;border:2px solid transparent;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.gold{background:var(--gold);color:#1a1405}
+.ghost{border-color:var(--line);color:var(--ink);background:var(--panel)}
+nav .btn{min-height:40px;padding:0 16px;font-size:15px}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#24374b 0%,var(--bg) 70%)}
+.desk{position:absolute;inset:0;z-index:-1;opacity:.22;pointer-events:none}
+.desk svg{width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 0%,transparent 55%,var(--bg) 100%)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.top p{color:var(--soft);font-size:18px;max-width:34em}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.onair{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--green);margin-bottom:16px}
+.onair i{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.screen{margin-top:clamp(28px,4vw,48px);border-radius:12px;overflow:hidden;border:1px solid #3b5268;box-shadow:0 30px 60px -20px #000,0 0 0 8px #0f161e}
+.cap{color:var(--soft);font-size:14px;margin-top:12px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:32px}
+.card{background:var(--desk);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card svg{width:34px;height:34px;margin-bottom:12px}
+.card p{color:var(--soft);margin-top:8px;font-size:15.5px}
+.lead{color:var(--soft);font-size:18px;max-width:40em;margin-top:12px}
+.trio{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;margin-top:32px}
+.shot{background:var(--desk);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.shot img{width:100%;aspect-ratio:auto}
+.shot div{padding:16px 18px}
+.shot p{color:var(--soft);font-size:15px;margin-top:6px}
+.side{display:grid;gap:22px}
+.night{background:var(--desk);border-block:1px solid var(--line)}
+.steps{list-style:none;padding:0;margin:32px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;counter-reset:s}
+.steps li{position:relative;padding-top:56px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;top:0;left:0;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 20px Archivo,sans-serif;background:var(--gold);color:#1a1405}
+.steps li::after{content:"";position:absolute;top:20px;left:52px;right:-8px;height:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps p{color:var(--soft);font-size:15.5px;margin-top:8px}
+.phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+.cdg{background:var(--blue);border-radius:12px;padding:clamp(28px,5vw,56px) 24px;text-align:center;font:900 clamp(22px,3.4vw,38px)/1.15 Archivo,sans-serif;color:#fff;border:8px solid #0f161e;box-shadow:0 20px 40px -18px #000}
+.cdg small{display:block;font:700 15px Inter,sans-serif;color:#dfe4ff;margin-top:18px}
+ul.ticks{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+ul.ticks li{padding-left:28px;position:relative;color:var(--soft)}
+ul.ticks li::before{content:"";position:absolute;left:0;top:7px;width:14px;height:8px;border-left:3px solid var(--green);border-bottom:3px solid var(--green);transform:rotate(-45deg)}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.spec{border-top:3px solid var(--gold);padding-top:14px}
+.spec p{color:var(--soft);font-size:15.5px;margin-top:6px}
+.since{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 40px;align-items:center}
+.since>b{font:900 clamp(56px,10vw,120px)/1 Archivo,sans-serif;color:var(--gold);letter-spacing:-.03em}
+.yt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+.note{color:var(--soft);font-size:14px;margin-top:16px}
+.close{text-align:center;background:linear-gradient(180deg,var(--bg),#0e151d)}
+.close .acts{justify-content:center}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding:22px max(5vw,16px)}
+@keyframes ride{0%,100%{transform:translateY(0)}50%{transform:translateY(var(--d))}}
+.cap-f{animation:ride 7s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.cap-f{animation:none}html{scroll-behavior:auto}.btn{transition:none}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps li::after{display:none}}
+@media(max-width:760px){.top,.trio,.phone,.since,.yt{grid-template-columns:minmax(0,1fr)}.specs{grid-template-columns:minmax(0,1fr)}nav a.l{display:none}}
+@media(max-width:520px){.grid,.steps{grid-template-columns:minmax(0,1fr)}.screen{box-shadow:0 20px 40px -18px #000,0 0 0 4px #0f161e}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg class="mic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="20" cy="11" r="8" fill="#e04a3f"/><circle cx="18" cy="9" r="3" fill="#ff8a7e"/><path d="M14 16 5 27l2.5 2.5L18.5 20Z" fill="#cfd8e0"/></svg>
+      Protation Karaoke
+    </a>
+    <a class="l" href="#features">Features</a>
+    <a class="l" href="#screens">Screens</a>
+    <a class="l" href="#ytkaraoke">YTKaraoke</a>
+    <a class="l" href="#phones">Phone requests</a>
+    <a class="l" href="#story">About</a>
+    <a class="btn gold" href="phone.html">Request a song</a>
+  </div>
+</nav>
+
+<header class="hero band" id="top">
+  <div class="desk" aria-hidden="true"><svg id="desk" preserveAspectRatio="xMidYMid slice"></svg></div>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="onair"><i></i>Fusion Karaoke host for Windows</div>
+        <h1>Run the whole karaoke night from one screen.</h1>
+      </div>
+      <div>
+        <p>Singers, rotation, karaoke and fill music, the guest TV, sign-up kiosks and phone requests, all in one host.</p>
+        <div class="acts">
+          <a class="btn gold" href="#features">See what it does</a>
+          <a class="btn ghost" href="phone.html">Request a song</a>
+        </div>
+      </div>
+    </div>
+    <div class="screen"><img src="images/host.jpg" width="1055" height="713" alt="The Fusion Karaoke host: singer list, rotation, karaoke and fill music lists, Main and Fill players with key and tempo, crossfader, kiosk and phone request panels"></div>
+    <p class="cap">The host during a show: rotation on top, Main Player left, Fill Player right, crossfader between them.</p>
+  </div>
+</header>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>Everything the KJ booth needs</h2>
+    <p class="lead">Fusion Karaoke takes care of the paperwork of a karaoke night, so you can keep your eyes on the room.</p>
+    <div class="grid" id="feat"></div>
+  </div>
+</section>
+
+<section class="band" id="screens" style="padding-top:0">
+  <div class="wrap">
+    <h2>Three screens, one show</h2>
+    <p class="lead">The host runs the booth. The guest TV shows the lyrics and who sings next. The kiosk lets singers sign up and pick songs on their own.</p>
+    <div class="trio">
+      <figure class="shot" style="margin:0">
+        <img src="images/guest-screen.jpg" width="1051" height="835" alt="Guest TV window showing a CDG lyric screen, the current singer's name at the top and Next Singer at the bottom">
+        <div><h3>The guest TV</h3><p>Karaoke video and CDG lyrics at full screen, the singer's name on top, and the next singer at the bottom so nobody misses their turn.</p></div>
+      </figure>
+      <div class="side">
+        <figure class="shot" style="margin:0">
+          <img src="images/kiosk.jpg" width="803" height="568" alt="Sign-up kiosk with the singer lineup, songbook search, favorites and an on-screen keyboard">
+          <div><h3>The sign-up kiosk</h3><p>Singers add their name, search the songbook or their favorites, and reorder their own songs. Runs on Windows 7, 10 or 11.</p></div>
+        </figure>
+        <div class="card">
+          <h3>Compatible with earlier Protation</h3>
+          <p>Fusion Karaoke is compatible with prior versions of Protation, so your song lists, singers, rotation and favorites carry straight over.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ytkaraoke" style="padding-top:0">
+  <div class="wrap yt">
+    <figure class="shot" style="margin:0">
+      <img src="images/ytkaraoke.jpg" width="793" height="581" alt="The YTKaraoke player: a list of singers and songs with Stream, Play and Download buttons, a search box with Karaoke, Music and Movie filters, and Stop, Pause and Next controls">
+    </figure>
+    <div>
+      <h2>YTKaraoke, the YouTube player</h2>
+      <p class="lead">A karaoke player of its own that runs with the host or without it. Search YouTube, put each song next to the singer's name, and play the list in order.</p>
+      <ul class="ticks">
+        <li>Search with Karaoke, Music or Movie filters, or paste a link.</li>
+        <li>Stream a song right away, or download it to play from the PC.</li>
+        <li>Downloads you keep go into the song list, so they come up in searches and on the kiosks.</li>
+        <li>Stop, Pause, Next and a volume control, with a progress bar on every song.</li>
+      </ul>
+      <p class="note">Use only tracks you have the rights to play.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band night">
+  <div class="wrap">
+    <h2>How a night runs</h2>
+    <ol class="steps">
+      <li><h3>Scan your library</h3><p>Point the host at your karaoke and fill music folders. Disc numbers and clutter come off the names, and the songbook goes to the kiosks.</p></li>
+      <li><h3>Singers sign up</h3><p>At the booth, at a kiosk, or from their own phone by scanning the QR code. New singers join the bottom of the list.</p></li>
+      <li><h3>The rotation runs itself</h3><p>One song per singer per round, in sign-up order. Auto-Cue picks the best disc, and Auto-Play starts the next singer.</p></li>
+      <li><h3>Fill the gaps</h3><p>The crossfader brings the fill music up between singers. Every song is leveled, so nothing blasts the room.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="phones">
+  <div class="wrap phone">
+    <div>
+      <h2>Requests from any phone</h2>
+      <p class="lead">Guests scan the QR code on the screen or a printed card, type their name and search your songbook. The request lands in the host's rotation.</p>
+      <ul class="ticks">
+        <li>No WiFi password and no app to install: it works over the phone's own data.</li>
+        <li>One venue code that never changes, so a printed QR card keeps working.</li>
+        <li>Songs that aren't in the songbook come in as special requests, so you can add them before that singer's turn.</li>
+        <li>Phones and kiosks work at the same time.</li>
+      </ul>
+      <div class="acts"><a class="btn gold" href="phone.html">Open the request page</a></div>
+    </div>
+    <div class="cdg" aria-hidden="true">SCAN THE CODE<br>PICK YOUR SONG<small>Next Singer: YOU</small></div>
+  </div>
+</section>
+
+<section class="band night">
+  <div class="wrap">
+    <h2>What you need</h2>
+    <div class="specs">
+      <div class="spec"><h3>Host PC</h3><p>Windows 10 or newer. A second screen or TV for the guest display.</p></div>
+      <div class="spec"><h3>Kiosk PCs (optional)</h3><p>Windows 7, 10 or 11 on the same local network as the host.</p></div>
+      <div class="spec"><h3>Phone requests (optional)</h3><p>An internet connection on the host. Guests use their own phones.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="story">
+  <div class="wrap since">
+    <b>2010</b>
+    <div>
+      <h2>On stages and in living rooms</h2>
+      <p class="lead">Protation has been used by the best pros and home systems all over the country since 2010.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band close">
+  <div class="wrap">
+    <h2>Singing tonight?</h2>
+    <p class="lead" style="margin-inline:auto">Scan the QR code at the show, or open the request page and enter the venue code your KJ gives you.</p>
+    <div class="acts"><a class="btn gold" href="phone.html">Request a song</a><a class="btn ghost" href="https://github.com/protationkaraoke">Protation on GitHub</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Protation Fusion Karaoke</span>
+    <span>Karaoke host software for Windows</span>
+  </div>
+</footer>
+
+<script>
+{
+  const feats = [
+    ["Singer rotation", "Round robin in sign-up order, one song per singer per round. Each singer keeps their own song order, and walk-ups and requests don't break the round.", "rot"],
+    ["Two players, one crossfader", "A Main Player for karaoke and a Fill Player for background music. Slide toward the singer and the fill music fades, while the karaoke stays at full.", "fader"],
+    ["Even volume", "Every song is measured once and leveled, so quiet karaoke tracks and loud commercial fill music play at the same level, with no squashing.", "level"],
+    ["Key and tempo", "Change a song's key in semitones or its speed in percent, live, for each singer.", "key"],
+    ["Auto-Cue", "Picks the version you used last time, or the best disc by your brand order. Turn it off to choose every version yourself.", "cue"],
+    ["Add your own songs from YouTube", "You can download your songs from YouTube and file them straight into the karaoke list, the fill music or the rotation. Use only tracks you have the rights to play.", "web"]
+  ];
+  const icons = {
+    rot: '<circle cx="17" cy="17" r="12" fill="none" stroke="#e3b448" stroke-width="3"/><path d="M17 5l5 3-5 3z" fill="#e3b448"/><circle cx="17" cy="17" r="3" fill="#2ecc71"/>',
+    fader: '<rect x="4" y="15" width="26" height="4" rx="2" fill="#33475b"/><rect x="18" y="9" width="7" height="16" rx="2" fill="#e3b448"/>',
+    level: '<rect x="5" y="18" width="5" height="11" fill="#2ecc71"/><rect x="12" y="12" width="5" height="17" fill="#2ecc71"/><rect x="19" y="12" width="5" height="17" fill="#2ecc71"/><rect x="26" y="18" width="4" height="11" fill="#2ecc71"/><path d="M3 11h29" stroke="#e3b448" stroke-width="2" stroke-dasharray="3 3"/>',
+    key: '<rect x="4" y="7" width="26" height="20" rx="2" fill="#f2f5f8"/><rect x="9" y="7" width="4" height="12" fill="#141d27"/><rect x="16" y="7" width="4" height="12" fill="#141d27"/><rect x="23" y="7" width="4" height="12" fill="#141d27"/>',
+    cue: '<rect x="5" y="6" width="24" height="5" rx="1" fill="#33475b"/><rect x="5" y="14" width="24" height="5" rx="1" fill="#e3b448"/><rect x="5" y="22" width="24" height="5" rx="1" fill="#33475b"/>',
+    web: '<rect x="4" y="8" width="26" height="18" rx="5" fill="#e04a3f"/><path d="M14 12v10l9-5z" fill="#fff"/>'
+  };
+  document.getElementById("feat").innerHTML = feats.map(([t, d, i]) =>
+    `<div class="card"><svg viewBox="0 0 34 34" aria-hidden="true">${icons[i]}</svg><h3>${t}</h3><p>${d}</p></div>`).join("");
+
+  // The faded mixing desk behind the hero: channel strips with knobs,
+  // meters and faders, stamped in a loop with a seeded random
+  const svg = document.getElementById("desk");
+  const W = 1600, H = 900, n = 24, cw = W / n;
+  let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let out = `<defs><linearGradient id="cap" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#8d99a6"/></linearGradient>
+    <radialGradient id="knob" cx=".35" cy=".3"><stop offset="0" stop-color="#9fb0c0"/><stop offset="1" stop-color="#2b3947"/></radialGradient></defs>
+    <rect width="${W}" height="${H}" fill="#1e2a37"/>`;
+  const knobCol = ["#e3b448", "#2ecc71", "#4aa3ff", "#e04a3f"];
+  for (let c = 0; c < n; c++) {
+    const x = c * cw, mx = x + cw / 2;
+    out += `<rect x="${x + 3}" y="20" width="${cw - 6}" height="${H - 40}" rx="6" fill="#243241" stroke="#3a4f63"/>`;
+    for (let k = 0; k < 5; k++) {
+      const y = 70 + k * 62, a = rnd() * 270 - 135, col = knobCol[k % 4];
+      const rx = mx + 14 * Math.sin(a * Math.PI / 180), ry = y - 14 * Math.cos(a * Math.PI / 180);
+      out += `<circle cx="${mx}" cy="${y}" r="20" fill="url(#knob)"/><circle cx="${mx}" cy="${y}" r="21" fill="none" stroke="${col}" stroke-width="2" opacity=".7"/><line x1="${mx}" y1="${y}" x2="${rx}" y2="${ry}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    const lit = 4 + Math.floor(rnd() * 9);
+    for (let m = 0; m < 12; m++) {
+      const col = m >= 10 ? "#e04a3f" : m >= 8 ? "#e3b448" : "#2ecc71";
+      out += `<rect x="${mx - 22}" y="${470 - m * 9}" width="6" height="6" fill="${col}" opacity="${m < lit ? 1 : .18}"/>`;
+    }
+    out += `<rect x="${mx - 3}" y="500" width="6" height="340" rx="3" fill="#0d141b"/>`;
+    for (let t = 0; t <= 10; t++) out += `<rect x="${mx + 10}" y="${505 + t * 33}" width="${t % 5 ? 6 : 12}" height="2" fill="#56708a"/>`;
+    const fy = 540 + rnd() * 230, d = Math.round((rnd() - .5) * 60);
+    out += `<g class="cap-f" style="--d:${d}px;animation-delay:${(-rnd() * 7).toFixed(2)}s"><rect x="${mx - 17}" y="${fy}" width="34" height="46" rx="4" fill="url(#cap)"/><rect x="${mx - 17}" y="${fy + 21}" width="34" height="4" fill="#141d27"/></g>`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = out;
+}
+</script>
+</body>
+</html>
