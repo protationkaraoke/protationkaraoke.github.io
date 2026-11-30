@@ -83,6 +83,9 @@ ul.ticks li::before{content:"";position:absolute;left:0;top:7px;width:14px;heigh
 .since>b{font:900 clamp(56px,10vw,120px)/1 Archivo,sans-serif;color:var(--gold);letter-spacing:-.03em}
 .yt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
 .note{color:var(--soft);font-size:14px;margin-top:16px}
+.types{margin-top:24px;background:var(--desk);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.types p{color:var(--soft);margin-top:8px}
+.types b{color:var(--ink)}
 .close{text-align:center;background:linear-gradient(180deg,var(--bg),#0e151d)}
 .close .acts{justify-content:center}
 footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
@@ -148,12 +151,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     <div class="trio">
       <figure class="shot" style="margin:0">
         <img src="images/guest-screen.jpg" width="1051" height="835" alt="Guest TV window showing a CDG lyric screen, the current singer's name at the top and Next Singer at the bottom">
-        <div><h3>The guest TV</h3><p>Karaoke video and CDG lyrics at full screen, the singer's name on top, and the next singer at the bottom so nobody misses their turn.</p></div>
+        <div><h3>The guest TV</h3><p>Karaoke video and CDG lyrics at full screen, with the singer's name on top. Along the bottom, the lineup scrolls by: the next singer in red, then the two after, so nobody misses their turn.</p></div>
       </figure>
       <div class="side">
         <figure class="shot" style="margin:0">
           <img src="images/kiosk.jpg" width="803" height="568" alt="Sign-up kiosk with the singer lineup, songbook search, favorites and an on-screen keyboard">
-          <div><h3>The sign-up kiosk</h3><p>Singers add their name, search the songbook or their favorites, and reorder their own songs. Runs on Windows 7, 10 or 11.</p></div>
+          <div><h3>The sign-up kiosk</h3><p>Singers add their name, search the songbook or their own favorites, and reorder their own songs. Favorites sync both ways with the host. Runs on Windows 7, 10 or 11.</p></div>
         </figure>
         <div class="card">
           <h3>Compatible with earlier Protation</h3>
@@ -201,7 +204,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <h2>Requests from any phone</h2>
       <p class="lead">Guests scan the QR code on the screen or a printed card, type their name and search your songbook. The request lands in the host's rotation.</p>
       <ul class="ticks">
+        <li>Built in, with no monthly subscription for remote requests.</li>
         <li>No WiFi password and no app to install: it works over the phone's own data.</li>
+        <li>Requests go straight into the rotation, and guests can see who's coming up.</li>
         <li>One venue code that never changes, so a printed QR card keeps working.</li>
         <li>Songs that aren't in the songbook come in as special requests, so you can add them before that singer's turn.</li>
         <li>Phones and kiosks work at the same time.</li>
@@ -209,6 +214,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <div class="acts"><a class="btn gold" href="phone.html">Open the request page</a></div>
     </div>
     <div class="cdg" aria-hidden="true">SCAN THE CODE<br>PICK YOUR SONG<small>Next Singer: YOU</small></div>
+  </div>
+</section>
+
+<section class="band" id="reliable">
+  <div class="wrap">
+    <h2>Built to keep the show going</h2>
+    <p class="lead">Bar gigs are hard on a laptop. Fusion Karaoke is made to recover by itself, so a bad moment doesn't end the night.</p>
+    <div class="grid" id="safe"></div>
+    <div class="types">
+      <h3>Plays the files you already have</h3>
+      <p><b>Karaoke:</b> MP3+CDG, ZIP (CDG+MP3), CDG, MP4, WMA, WMV, FLAC and AVI.<br><b>Fill music:</b> all of those, plus OGG, WAV and MKV.</p>
+    </div>
   </div>
 </section>
 
@@ -251,11 +268,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <script>
 {
   const feats = [
-    ["Singer rotation", "Round robin in sign-up order, one song per singer per round. Each singer keeps their own song order, and walk-ups and requests don't break the round.", "rot"],
-    ["Two players, one crossfader", "A Main Player for karaoke and a Fill Player for background music. Slide toward the singer and the fill music fades, while the karaoke stays at full.", "fader"],
-    ["Even volume", "Every song is measured once and leveled, so quiet karaoke tracks and loud commercial fill music play at the same level, with no squashing.", "level"],
-    ["Key and tempo", "Change a song's key in semitones or its speed in percent, live, for each singer.", "key"],
-    ["Auto-Cue", "Picks the version you used last time, or the best disc by your brand order. Turn it off to choose every version yourself.", "cue"],
+    ["Phone requests included", "Guests scan a QR code and request from their own phones, straight into your rotation. No monthly subscription, no app, no WiFi password.", "phone"],
+    ["Sign-up kiosks with favorites", "Kiosks on your local network show each singer's favorites, synced both ways with the host, and let singers reorder their own songs.", "kiosk"],
+    ["Optional announcer", "Step away for a minute and the show goes on. A voice thanks the last singer and calls up the next one, with the fill music dipped underneath.", "voice"],
+    ["Fair singer rotation", "Round robin in sign-up order, one song per singer per round. Walk-ups and requests don't break the round, and it survives a restart.", "rot"],
+    ["Two players, one crossfader", "A Main Player for karaoke and a Fill Player for background music. The guest TV video follows the slider, and a level control keeps fill under the karaoke.", "fader"],
+    ["Even volume, automatically", "Every song is measured once to a loudness standard, so quiet karaoke tracks and loud fill music play at the same level, without clipping.", "level"],
+    ["Key and tempo, separately", "Change the key without changing the speed, or the speed without changing the key, live. A singer's saved key comes up with their song.", "key"],
+    ["Auto-Cue", "Picks the version you used last time, or the best disc by your brand order. If a song can't be found, the next singer goes on and the show never stops.", "cue"],
     ["Add your own songs from YouTube", "You can download your songs from YouTube and file them straight into the karaoke list, the fill music or the rotation. Use only tracks you have the rights to play.", "web"]
   ];
   const icons = {
@@ -264,8 +284,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     level: '<rect x="5" y="18" width="5" height="11" fill="#2ecc71"/><rect x="12" y="12" width="5" height="17" fill="#2ecc71"/><rect x="19" y="12" width="5" height="17" fill="#2ecc71"/><rect x="26" y="18" width="4" height="11" fill="#2ecc71"/><path d="M3 11h29" stroke="#e3b448" stroke-width="2" stroke-dasharray="3 3"/>',
     key: '<rect x="4" y="7" width="26" height="20" rx="2" fill="#f2f5f8"/><rect x="9" y="7" width="4" height="12" fill="#141d27"/><rect x="16" y="7" width="4" height="12" fill="#141d27"/><rect x="23" y="7" width="4" height="12" fill="#141d27"/>',
     cue: '<rect x="5" y="6" width="24" height="5" rx="1" fill="#33475b"/><rect x="5" y="14" width="24" height="5" rx="1" fill="#e3b448"/><rect x="5" y="22" width="24" height="5" rx="1" fill="#33475b"/>',
+    phone: '<rect x="10" y="3" width="14" height="28" rx="3" fill="#f2f5f8"/><rect x="12" y="7" width="10" height="17" fill="#141d27"/><path d="M14 13l3 3 5-6" stroke="#2ecc71" stroke-width="2" fill="none"/>',
+    kiosk: '<rect x="4" y="4" width="26" height="18" rx="2" fill="#33475b"/><path d="M17 8l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#e3b448"/><rect x="15" y="22" width="4" height="6" fill="#33475b"/><rect x="10" y="28" width="14" height="3" rx="1" fill="#33475b"/>',
+    voice: '<rect x="12" y="4" width="10" height="16" rx="5" fill="#e3b448"/><path d="M8 15a9 9 0 0 0 18 0M17 24v6M12 30h10" stroke="#f2f5f8" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
     web: '<rect x="4" y="8" width="26" height="18" rx="5" fill="#e04a3f"/><path d="M14 12v10l9-5z" fill="#fff"/>'
   };
+  const safe = [
+    ["Damaged tables repaired", "If the power goes out in the middle of a save, the host puts back the last good copy at the next start."],
+    ["Queues come back", "After a crash or a restart, the karaoke and fill queues are just as you left them."],
+    ["Moved files caught", "A song whose file has moved is flagged, not played as silence, and you can pick another version."],
+    ["Forgiving song matching", "\u201cDon't\u201d matches \u201cDont\u201d and \u201cThe Beatles\u201d matches \u201cBeatles\u201d. Disc numbers and clutter come off the names."],
+    ["Fast start-up", "The song library opens in moments and reloads by itself after a scan or a download."],
+    ["Help built in", "Press F1 or click the ? button for the manual, and rest the mouse on any button to see what it does."]
+  ];
+  document.getElementById("safe").innerHTML = safe.map(([t, d]) => `<div class="card"><h3>${t}</h3><p>${d}</p></div>`).join("");
   document.getElementById("feat").innerHTML = feats.map(([t, d, i]) =>
     `<div class="card"><svg viewBox="0 0 34 34" aria-hidden="true">${icons[i]}</svg><h3>${t}</h3><p>${d}</p></div>`).join("");
 
